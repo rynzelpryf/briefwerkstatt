@@ -1,0 +1,11 @@
+services:
+  briefwerkstatt:
+    build: .
+    container_name: briefwerkstatt
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./briefe:/app/briefe
+      - ./config/absender:/app/config/absender
+      - ./pdf:/app/pdf
