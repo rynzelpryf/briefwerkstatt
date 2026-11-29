@@ -89,3 +89,18 @@ Installiere die genannten TeX-Live-Pakete erneut bzw. lies die Paketbezeichnung 
 
 **Adressfenster sitzt nicht richtig**
 Drucke bei 100 % Skalierung (keine Option „An Seite anpassen“) und vergleiche das Anschriftenfeld mit deinem Fensterumschlag. Je nach Umschlagtyp kann eine Anpassung der KOMA-Script-Briefoptionen nötig sein.
+
+## 5. Weboberfläche
+
+Installiere die Python-Abhängigkeiten im Projektverzeichnis (empfohlen: in einer virtuellen Umgebung):
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Öffne anschließend <http://127.0.0.1:5000>. Die Oberfläche liest alle gültigen `config/absender/*.yaml`-Dateien; vorhandene Absenderdateien verwenden dasselbe flache YAML-Format wie `config/absender/template.yaml`. Die Formularfelder werden aus den Metadaten des Frontmatters von `briefe/beispiel.md` erzeugt. Der Brieftext wird separat als Markdown bearbeitet.
+
+„Markdown speichern“ legt die Datei unter `briefe/<Dateiname>.md` ab. „Speichern & PDF erstellen“ speichert zuerst und ruft dann unverändert den projektspezifischen Erzeuger `python bin/brief <Briefdatei>` auf. Pandoc, XeLaTeX und die im Installationsabschnitt genannten LaTeX-Pakete müssen dafür installiert sein. Die Build-Ausgabe wird im Browser angezeigt; ein Download-Link erscheint bei erfolgreichem PDF-Build.

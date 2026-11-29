@@ -1,16 +1,16 @@
 ---
 absender: template
+empfaenger: |
+  Beispiel GmbH
+  Frau Erika Beispiel
+  Geschäftsstraße 25
+  43211 Münster
 
 datum: ""
 betreff: "Anfrage zu Ihrem Angebot"
 anrede: "Sehr geehrte Frau Beispiel,"
 grussformel: "Mit freundlichen Grüßen"
 dateiname: ""
-empfaenger: |
-  Beispiel GmbH
-  Frau Erika Beispiel
-  Geschäftsstraße 25
-  43211 Münster
 ---
 
 vielen Dank für Ihr Angebot vom 15. Oktober 2023.

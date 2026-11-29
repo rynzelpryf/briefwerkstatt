@@ -4,3 +4,6 @@
 !/config/absender/template.yaml
 /briefe/*
 !/briefe/beispiel.md
+__pycache__/
+*.py[cod]
+.venv/

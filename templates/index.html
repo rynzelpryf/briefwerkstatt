@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Briefwerkstatt · Brief erstellen</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <header><div class="eyebrow">LOKALE BRIEFPRODUKTION</div><h1>Briefwerkstatt</h1><p>Briefdaten erfassen, als Markdown speichern und mit dem Projekt-Build als PDF setzen.</p></header>
+    {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+    {% if message %}<div class="notice success">{{ message }}{% if pdf_url %}<a class="download" href="{{ pdf_url }}">PDF herunterladen ↓</a>{% endif %}</div>{% endif %}
+    <form method="post">
+      <section><h2><span>01</span> Briefangaben</h2>
+        <div class="grid">
+          <label class="wide">Absender<select name="absender" required>{% for sender in senders %}<option value="{{ sender.id }}" {% if values.get('absender') == sender.id %}selected{% endif %}>{{ sender.label }}</option>{% endfor %}</select><small>Wird aus config/absender/*.yaml geladen.</small></label>
+          {% for field in fields %}
+            {% set is_area = field == 'empfaenger' or '\n' in (values.get(field, '')|string) %}
+            <label class="{% if is_area or field == 'betreff' %}wide{% endif %}">{{ {'empfaenger':'Empfängeranschrift','grussformel':'Grußformel','dateiname':'PDF-Dateiname (ohne Erweiterung)'}.get(field, field|capitalize) }}
+              {% if is_area %}<textarea name="{{ field }}" rows="5">{{ values.get(field, '') }}</textarea>
+              {% else %}<input name="{{ field }}" value="{{ values.get(field, '') }}" {% if field in ['betreff','anrede','empfaenger'] %}required{% endif %}>{% endif %}
+            </label>
+          {% endfor %}
+          <label>Dateiname der Markdown-Datei<input name="filename" value="{{ filename }}" placeholder="z. B. an-beispielfirma" required><small>Wird unter briefe/ als .md-Datei abgelegt.</small></label>
+        </div>
+      </section>
+      <section><h2><span>02</span> Brieftext</h2><label class="editor-label">Markdown-Editor<textarea class="editor" name="body" rows="13" required spellcheck="true">{{ body }}</textarea></label></section>
+      <div class="actions"><button class="secondary" type="submit" name="action" value="save">Markdown speichern</button><button class="primary" type="submit" name="action" value="build">Speichern &amp; PDF erstellen <b>→</b></button></div>
+    </form>
+    {% if log %}<section class="build"><h2>Build-Ausgabe</h2><pre>{{ log }}</pre></section>{% endif %}
+    <footer>Build läuft über <code>bin/brief</code> · Markdown und PDFs bleiben lokal im Projekt</footer>
+  </main>
+</body></html>
