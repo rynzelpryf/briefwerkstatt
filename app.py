@@ -15,11 +15,6 @@ LETTERS = ROOT / "briefe"
 SENDERS = ROOT / "config" / "absender"
 PDF_DIR = ROOT / "pdf"
 SAMPLE = LETTERS / "beispiel.md"
-FIELD_LABELS = {
-    "absender": "Absender", "datum": "Datum", "betreff": "Betreff",
-    "anrede": "Anrede", "grussformel": "Grußformel",
-    "dateiname": "PDF-Dateiname (ohne Erweiterung)", "empfaenger": "Empfängeranschrift",
-}
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
@@ -38,11 +33,16 @@ def load_senders():
     return result
 
 
-def sample_metadata_and_body():
-    text = SAMPLE.read_text(encoding="utf-8")
+def load_letters():
+    """Listet alle vorhandenen Markdown-Briefe in ./briefe/ auf."""
+    return [p.name for p in sorted(LETTERS.glob("*.md")) if p.is_file()]
+
+
+def parse_markdown_file(path: Path):
+    text = path.read_text(encoding="utf-8")
     match = re.match(r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z", text, re.S)
     if not match:
-        raise ValueError(f"Kein YAML-Frontmatter in {SAMPLE}")
+        raise ValueError(f"Kein YAML-Frontmatter in {path.name}")
     metadata = yaml.safe_load(match.group(1)) or {}
     return metadata, match.group(2).rstrip() + "\n"
 
@@ -61,16 +61,41 @@ def compose_markdown(metadata, body):
 @app.route("/", methods=["GET", "POST"])
 def index():
     try:
-        defaults, default_body = sample_metadata_and_body()
+        sample_meta, _ = parse_markdown_file(SAMPLE)
         senders = load_senders()
+        letters = load_letters()
         if not senders:
             raise ValueError("Keine gültigen Absender-YAML-Dateien in config/absender gefunden.")
     except (OSError, ValueError, yaml.YAMLError) as exc:
-        return render_template("index.html", error=str(exc), senders=[], fields=[], values={}, body="", filename="", log="", pdf_url=None), 500
+        return render_template("index.html", error=str(exc), senders=[], letters=[], fields=[], values={}, body="", filename="", loaded_file="", log="", pdf_url=None), 500
 
-    fields = [key for key in defaults if key != "absender"]
-    values = dict(defaults)
-    body, filename, log, pdf_url, message, error = default_body, "", "", None, "", ""
+    # 'absender' hat ein eigenes Dropdown, 'dateiname' wird über das gemeinsame Dateinamen-Feld gesteuert
+    fields = [key for key in sample_meta if key not in {"absender", "dateiname"}]
+    values = {key: "" for key in fields}
+    values["absender"] = ""
+    body, filename, loaded_file, log, pdf_url, message, error = "", "", "", "", None, "", ""
+
+    if request.method == "GET":
+        load_name = request.args.get("load", "").strip()
+        if load_name:
+            if Path(load_name).name != load_name or not load_name.endswith(".md"):
+                error = "Ungültiger Dateiname zum Laden."
+            else:
+                source = (LETTERS / load_name).resolve()
+                if source.parent != LETTERS.resolve() or not source.is_file():
+                    error = f"Datei nicht gefunden: {load_name}"
+                else:
+                    try:
+                        loaded_meta, loaded_body = parse_markdown_file(source)
+                        for key in fields:
+                            values[key] = str(loaded_meta.get(key) or "")
+                        values["absender"] = str(loaded_meta.get("absender") or "")
+                        body = loaded_body
+                        filename = source.stem
+                        loaded_file = source.name
+                        message = f"Brief geladen: briefe/{source.name}"
+                    except (OSError, ValueError, yaml.YAMLError) as exc:
+                        error = str(exc)
 
     if request.method == "POST":
         values.update({key: request.form.get(key, "") for key in fields})
@@ -81,18 +106,21 @@ def index():
         try:
             stem = safe_stem(filename)
             if not stem:
-                raise ValueError("Bitte einen Dateinamen für die Markdown-Datei angeben.")
+                raise ValueError("Bitte einen Dateinamen angeben.")
             if values["absender"] not in {s["id"] for s in senders}:
                 raise ValueError("Bitte einen verfügbaren Absender auswählen.")
             if not body.strip():
                 raise ValueError("Der Brieftext darf nicht leer sein.")
-            pdf_stem = safe_stem(values.get("dateiname") or stem)
-            values["dateiname"] = pdf_stem
+
+            # Ein gemeinsamer Dateiname für .md und PDF
+            values["dateiname"] = stem
             target = (LETTERS / f"{stem}.md").resolve()
             if target.parent != LETTERS.resolve():
                 raise ValueError("Ungültiger Speicherpfad.")
             target.write_text(compose_markdown(values, body), encoding="utf-8")
+            letters = load_letters()
             message = f"Markdown-Datei gespeichert: briefe/{target.name}"
+
             if action == "build":
                 command = [sys.executable, str(ROOT / "bin" / "brief"), str(target)]
                 completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=180)
@@ -102,7 +130,6 @@ def index():
                 if completed.returncode != 0:
                     error = f"PDF-Erstellung fehlgeschlagen (Exit-Code {completed.returncode})."
                 else:
-                    # Der Build-Mechanismus meldet den tatsächlichen, vom Skript gewählten Zielpfad.
                     match = re.search(r"PDF erfolgreich erstellt:\s*(.+)", completed.stdout)
                     if match:
                         generated = Path(match.group(1).strip()).resolve()
@@ -114,9 +141,20 @@ def index():
         except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
             error = str(exc)
 
-    return render_template("index.html", error=error, message=message, senders=senders,
-                           fields=fields, values=values, body=body, filename=filename,
-                           log=log, pdf_url=pdf_url)
+    return render_template(
+        "index.html",
+        error=error,
+        message=message,
+        senders=senders,
+        letters=letters,
+        fields=fields,
+        values=values,
+        body=body,
+        filename=filename,
+        loaded_file=loaded_file,
+        log=log,
+        pdf_url=pdf_url,
+    )
 
 
 @app.get("/pdf/<path:filename>")

@@ -1,1 +1,248 @@
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#192c26;background:#eff3ef;font-synthesis:none}*{box-sizing:border-box}body{margin:0}.shell{width:min(900px,calc(100% - 36px));margin:52px auto 36px;background:#fff;border:1px solid #dfe7e1;border-radius:18px;box-shadow:0 16px 54px #203c2a12;padding:46px 54px}header{padding-bottom:25px;border-bottom:1px solid #e7ede8}.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:750;color:#3f795c}h1{font-size:38px;letter-spacing:-.04em;margin:10px 0 7px}header p{margin:0;color:#65746c;line-height:1.55}.notice{padding:13px 16px;margin:22px 0 0;border-radius:9px;font-size:14px}.success{background:#eff8f0;color:#245d39;border:1px solid #cfe7d3}.error{background:#fff1ed;color:#963b27;border:1px solid #f2d0c7}.download{float:right;color:#17663b;font-weight:700}section{padding:28px 0 24px;border-bottom:1px solid #e7ede8}h2{font-size:17px;letter-spacing:-.01em;margin:0 0 21px}h2 span{font-size:12px;color:#528068;margin-right:9px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}label{font-size:13px;font-weight:650;display:flex;flex-direction:column;gap:8px;color:#31443a}.wide{grid-column:1/-1}input,select,textarea{width:100%;font:400 14px/1.5 inherit;color:#1e3027;background:#fbfcfb;border:1px solid #d7e0d9;border-radius:8px;padding:11px 12px;outline:none}input:focus,select:focus,textarea:focus{border-color:#579270;box-shadow:0 0 0 3px #5792701b}textarea{resize:vertical}small{font-size:11px;font-weight:400;color:#7b8980}.editor-label{gap:10px}.editor{min-height:240px;line-height:1.65;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px}.actions{display:flex;justify-content:flex-end;gap:12px;padding:24px 0}button{border:0;border-radius:8px;padding:13px 18px;font:700 13px inherit;cursor:pointer}.secondary{background:#edf2ee;color:#30443a}.primary{background:#226542;color:white}.primary:hover{background:#194f32}.primary b{padding-left:12px}.build{border:0;padding-top:4px}.build pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#14231c;color:#d9e8dc;padding:18px;border-radius:9px;font:12px/1.55 ui-monospace,monospace}footer{padding-top:20px;color:#748178;font-size:12px}code{color:#315b43}@media(max-width:620px){.shell{margin:12px auto;padding:27px 22px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.actions{flex-direction:column}.actions button{width:100%}h1{font-size:32px}}
+:root {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #192c26;
+    background: #eff3ef;
+    font-synthesis: none;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+.shell {
+    width: min(900px, calc(100% - 36px));
+    margin: 52px auto 36px;
+    background: #fff;
+    border: 1px solid #dfe7e1;
+    border-radius: 18px;
+    box-shadow: 0 16px 54px #203c2a12;
+    padding: 46px 54px;
+}
+
+header {
+    padding-bottom: 25px;
+    border-bottom: 1px solid #e7ede8;
+}
+
+.eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    font-weight: 750;
+    color: #3f795c;
+}
+
+h1 {
+    font-size: 38px;
+    letter-spacing: -0.04em;
+    margin: 10px 0 7px;
+}
+
+header p {
+    margin: 0;
+    color: #65746c;
+    line-height: 1.55;
+}
+
+.notice {
+    padding: 13px 16px;
+    margin: 22px 0 0;
+    border-radius: 9px;
+    font-size: 14px;
+}
+
+.success {
+    background: #eff8f0;
+    color: #245d39;
+    border: 1px solid #cfe7d3;
+}
+
+.error {
+    background: #fff1ed;
+    color: #963b27;
+    border: 1px solid #f2d0c7;
+}
+
+.download {
+    float: right;
+    color: #17663b;
+    font-weight: 700;
+}
+
+section {
+    padding: 28px 0 24px;
+    border-bottom: 1px solid #e7ede8;
+}
+
+h2 {
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin: 0 0 21px;
+}
+
+h2 span {
+    font-size: 12px;
+    color: #528068;
+    margin-right: 9px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 20px;
+}
+
+label {
+    font-size: 13px;
+    font-weight: 650;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #31443a;
+}
+
+.wide {
+    grid-column: 1/-1;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    font: 400 14px/1.5 inherit;
+    color: #1e3027;
+    background: #fbfcfb;
+    border: 1px solid #d7e0d9;
+    border-radius: 8px;
+    padding: 11px 12px;
+    outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #579270;
+    box-shadow: 0 0 0 3px #5792701b;
+}
+
+textarea {
+    resize: vertical;
+}
+
+small {
+    font-size: 11px;
+    font-weight: 400;
+    color: #7b8980;
+}
+
+.editor-label {
+    gap: 10px;
+}
+
+.editor {
+    min-height: 240px;
+    line-height: 1.65;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 24px 0;
+}
+
+button {
+    border: 0;
+    border-radius: 8px;
+    padding: 13px 18px;
+    font: 700 13px inherit;
+    cursor: pointer;
+}
+
+.secondary {
+    background: #edf2ee;
+    color: #30443a;
+}
+
+.primary {
+    background: #226542;
+    color: white;
+}
+
+.primary:hover {
+    background: #194f32;
+}
+
+.primary b {
+    padding-left: 12px;
+}
+
+.build {
+    border: 0;
+    padding-top: 4px;
+}
+
+.build pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #14231c;
+    color: #d9e8dc;
+    padding: 18px;
+    border-radius: 9px;
+    font: 12px/1.55 ui-monospace, monospace;
+}
+
+footer {
+    padding-top: 20px;
+    color: #748178;
+    font-size: 12px;
+}
+
+code {
+    color: #315b43;
+}
+
+@media (max-width: 620px) {
+    .shell {
+        margin: 12px auto;
+        padding: 27px 22px;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .wide {
+        grid-column: auto;
+    }
+
+    .actions {
+        flex-direction: column;
+    }
+
+    .actions button {
+        width: 100%;
+    }
+
+    h1 {
+        font-size: 32px;
+    }
+}
+
+.load-bar {
+    padding: 20px 0;
+}
+
+.load-controls {
+    display: flex;
+    gap: 12px;
+}
+
+.load-controls select {
+    flex: 1;
+}
