@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "$ROOT/briefe"
+slug="${1:-neuer-brief}"
+target="$ROOT/briefe/${slug}.md"
+if [[ -e "$target" ]]; then
+  echo "Datei existiert bereits: $target" >&2
+  exit 1
+fi
+cat > "$target" <<'EOF'
+---
+empfaenger:
+  firma: ""
+  name: ""
+  zusatz: ""
+  strasse: ""
+  plz: ""
+  ort: ""
+datum: ""
+betreff: ""
+anrede: "Sehr geehrte Damen und Herren,"
+grussformel: "Mit freundlichen Grüßen"
+dateiname: ""
+---
+
+Hier den Brieftext schreiben.
+
+EOF
+echo "Neue Briefdatei: $target"
+echo "Bearbeiten und anschließend ausführen: $ROOT/bin/brief \"$target\""

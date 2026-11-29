@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""Erzeugt deutsche Brief-PDFs aus Markdown mit einer externen LaTeX-Vorlage."""
+
+import argparse
+import datetime
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def read_markdown(path):
+    """Liest YAML-Metadaten und Brieftext aus einer Markdown-Datei."""
+    text = path.read_text(encoding="utf-8")
+
+    match = re.match(
+        r"\A---\s*\n(.*?)\n---\s*\n?(.*)\Z",
+        text,
+        re.S,
+    )
+
+    if not match:
+        raise ValueError(
+            "Die Markdown-Datei benötigt YAML-Metadaten "
+            "zwischen zwei --- Zeilen."
+        )
+
+    metadata = yaml.safe_load(match.group(1)) or {}
+    body = match.group(2)
+
+    return metadata, body
+
+
+def required(mapping, key, label):
+    """Prüft, ob ein Pflichtfeld vorhanden ist."""
+    value = mapping.get(key)
+
+    if value is None or not str(value).strip():
+        raise ValueError(
+            f"Pflichtfeld fehlt: {label} (Feld '{key}')"
+        )
+
+    return str(value).strip()
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Erzeugt einen PDF-Brief aus Markdown."
+    )
+
+    parser.add_argument(
+        "datei",
+        help="Markdown-Datei, beispielsweise briefe/beispiel.md",
+    )
+
+    parser.add_argument(
+        "-o",
+        "--output",
+        help="Optionaler Pfad für die PDF-Ausgabe.",
+    )
+
+    parser.add_argument(
+        "--template",
+        help="Pfad zu einer alternativen LaTeX-Vorlage.",
+    )
+
+    args = parser.parse_args()
+
+    markdown_path = Path(args.datei).expanduser().resolve()
+
+    if not markdown_path.is_file():
+        sys.exit(f"Datei nicht gefunden: {markdown_path}")
+
+    try:
+        # Brief und Metadaten einlesen
+        metadata, body = read_markdown(markdown_path)
+
+        # Absender anhand der Markdown-Metadaten auswählen
+        sender_id = metadata.get("absender")
+
+        if not isinstance(sender_id, str) or not sender_id.strip():
+            raise ValueError(
+                "Kein Absender angegeben. "
+                "Bitte 'absender: privat' in den Markdown-Metadaten ergänzen."
+            )
+
+        sender_id = sender_id.strip()
+
+        # Nur einfache Dateinamen erlauben, damit keine fremden
+        # Dateien außerhalb des Absenderverzeichnisses geladen werden.
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+", sender_id):
+            raise ValueError(
+                f"Ungültige Absenderkennung: {sender_id!r}. "
+                "Erlaubt sind Buchstaben, Zahlen, _ und -."
+            )
+
+        sender_path = (
+            ROOT / "config" / "absender" / f"{sender_id}.yaml"
+        )
+
+        if not sender_path.is_file():
+            raise ValueError(
+                f"Absenderkonfiguration nicht gefunden: {sender_path}\n"
+                f"Bitte lege die Datei config/absender/{sender_id}.yaml an."
+            )
+
+        sender = yaml.safe_load(
+            sender_path.read_text(encoding="utf-8")
+        ) or {}
+
+        if not isinstance(sender, dict):
+            raise ValueError(
+                f"Die Absenderdatei muss YAML mit Schlüssel-Wert-Paaren enthalten: "
+                f"{sender_path}"
+            )
+
+        recipient = metadata.get("empfaenger")
+
+        if not isinstance(recipient, str) or not recipient.strip():
+            raise ValueError(
+                "Das Empfängerfeld fehlt oder ist leer. "
+                "Bitte 'empfaenger: |' mit den Empfängerzeilen angeben."
+            )
+
+        empfaenger_zeilen = [
+            line.strip()
+            for line in recipient.splitlines()
+            if line.strip()
+        ]
+        
+        if not isinstance(recipient, str) or not recipient.strip():
+            raise ValueError(
+                "Das Empfängerfeld fehlt oder ist leer. "
+                "Bitte 'empfaenger: |' mit den Empfängerzeilen angeben."
+            )
+
+        # Metadaten für die LaTeX-Vorlage zusammenstellen
+        context = {
+            "empfaenger_zeilen": empfaenger_zeilen,
+            "absender_name": required(
+                sender, "name", "Absendername"
+            ),
+            "absender_strasse": required(
+                sender, "strasse", "Absenderstraße"
+            ),
+            "absender_plz": required(
+                sender, "plz", "Absender-PLZ"
+            ),
+            "absender_ort": required(
+                sender, "ort", "Absenderort"
+            ),
+            "absender_telefon": str(
+                sender.get("telefon") or ""
+            ),
+            "absender_email": str(
+                sender.get("email") or ""
+            ),
+            "datum": str(
+                metadata.get("datum")
+                or datetime.date.today().strftime("%d.%m.%Y")
+            ),
+            "betreff": required(
+                metadata, "betreff", "Betreff"
+            ),
+            "anrede": required(
+                metadata, "anrede", "Anrede"
+            ),
+            "grussformel": str(
+                metadata.get("grussformel")
+                or "Mit freundlichen Grüßen"
+            ),
+            "unterschrift": str(
+                metadata.get("unterschrift")
+                or sender.get("name")
+                or ""
+            ),
+        }
+
+        # Vorlage bestimmen
+        template_path = (
+            Path(args.template).expanduser().resolve()
+            if args.template
+            else ROOT / "vorlagen" / "brief.latex"
+        )
+
+        if not template_path.is_file():
+            raise ValueError(
+                f"LaTeX-Vorlage nicht gefunden: {template_path}"
+            )
+
+        # Ausgabe bestimmen
+        if args.output:
+            output_path = Path(args.output).expanduser().resolve()
+        else:
+            filename = (
+                metadata.get("dateiname")
+                or markdown_path.stem
+            )
+
+            output_path = (
+                ROOT / "pdf" / f"{filename}_{datetime.date.today().strftime("%y%m%d")}.pdf"
+            ).resolve()
+
+        output_path.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        # Brieftext und Metadaten temporär als Markdown bereitstellen.
+        # Pandoc übernimmt die Markdown-Konvertierung und das Template.
+        yaml_text = yaml.safe_dump(
+            context,
+            allow_unicode=True,
+            sort_keys=False,
+        )
+
+        temporary_markdown = (
+            f"---\n{yaml_text}---\n\n{body}"
+        )
+
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".md",
+            prefix="brief-",
+            encoding="utf-8",
+            dir=output_path.parent,
+            delete=False,
+        ) as temporary_file:
+            temporary_file.write(temporary_markdown)
+            temporary_path = Path(temporary_file.name)
+
+        try:
+            command = [
+                "pandoc",
+                str(temporary_path),
+                "--standalone",
+                f"--template={template_path}",
+                "--pdf-engine=xelatex",
+                "-o",
+                str(output_path),
+            ]
+
+            subprocess.run(
+                command,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+        except subprocess.CalledProcessError as error:
+            if error.stdout:
+                print(error.stdout, file=sys.stderr)
+
+            if error.stderr:
+                print(error.stderr, file=sys.stderr)
+
+            raise RuntimeError(
+                "Pandoc konnte das PDF nicht erzeugen."
+            ) from error
+
+        finally:
+            temporary_path.unlink(missing_ok=True)
+
+        print(f"PDF erfolgreich erstellt: {output_path}")
+
+    except (ValueError, OSError, RuntimeError) as error:
+        sys.exit(f"Fehler: {error}")
+
+    except FileNotFoundError as error:
+        sys.exit(
+            f"Benötigtes Programm nicht gefunden: {error.filename}"
+        )
+
+
+if __name__ == "__main__":
+    main()

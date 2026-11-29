@@ -1,0 +1,7 @@
+# Einmalig anpassen. Diese Daten werden bei jedem Brief verwendet.
+name: "Max Mustermann"
+strasse: "Musterstraße 12"
+plz: "48565"
+ort: "Steinfurt"
+telefon: ""
+email: ""

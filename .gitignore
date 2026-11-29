@@ -1,0 +1,6 @@
+/.vscode
+/pdf/*
+/config/absender/*
+!/config/absender/template.yaml
+/briefe/*
+!/briefe/beispiel.md

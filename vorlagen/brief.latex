@@ -1,0 +1,76 @@
+\documentclass[
+  11pt,
+  a4paper,
+  parskip=half,
+  fromalign=right,
+  foldmarks=true
+]{scrlttr2}
+
+% Serifenlose Schrift für den gesamten Brief
+\usepackage{fontspec}
+\setsansfont{Noto Sans}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{iftex}
+
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+\fi
+
+\usepackage[ngerman]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+\LoadLetterOption{DIN}
+
+% Anschriftenfeld horizontal um 5 mm nach rechts verschieben
+\addtoplength{toaddrhpos}{5mm}
+
+% Seitenränder des Brieftexts
+\usepackage[
+  left=25mm,
+  right=25mm,
+  top=30mm,
+  bottom=30mm
+]{geometry}
+
+% Absender
+\setkomavar{fromname}{$absender_name$}
+
+\setkomavar{fromaddress}{
+  $absender_strasse$\\
+  $absender_plz$ $absender_ort$
+}
+
+% Optionale Kontaktdaten
+$if(absender_telefon)$
+\setkomavar{fromphone}{$absender_telefon$}
+$endif$
+
+$if(absender_email)$
+\setkomavar{fromemail}{$absender_email$}
+$endif$
+
+
+% Briefangaben
+\setkomavar{signature}{$unterschrift$}
+\setkomavar{subject}{$betreff$}
+\setkomavar{date}{$datum$}
+
+\begin{document}
+
+\begin{letter}{
+$for(empfaenger_zeilen)$$empfaenger_zeilen$\\
+$endfor$
+}
+
+\opening{$anrede$}
+
+$body$
+
+\closing{$grussformel$}
+
+\end{letter}
+
+\end{document}
